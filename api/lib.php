@@ -34,7 +34,20 @@ function db(): PDO {
     'CREATE TABLE IF NOT EXISTS fails (ip VARCHAR(64) NOT NULL, ts INT NOT NULL)',
     'CREATE TABLE IF NOT EXISTS hits (ip VARCHAR(64) NOT NULL, kind VARCHAR(20) NOT NULL, ts INT NOT NULL)',
   ] as $sql) $pdo->exec($sql);
+  // customers sign up with a phone number (added later: add the column to older databases)
+  try { $pdo->query('SELECT phone FROM users LIMIT 0'); }
+  catch (PDOException) {
+    $pdo->exec('ALTER TABLE users ADD COLUMN phone VARCHAR(20) NULL');
+    try { $pdo->exec('CREATE UNIQUE INDEX users_phone ON users (phone)'); } catch (PDOException) {}
+  }
   return $pdo;
+}
+
+// US phone number → 10 digits, or '' when it is not one
+function norm_phone(mixed $s): string {
+  $d = preg_replace('/\D/', '', (string)$s) ?? '';
+  if (strlen($d) === 11 && $d[0] === '1') $d = substr($d, 1);
+  return preg_match('/^[2-9]\d{9}$/', $d) ? $d : '';
 }
 
 function now(): string { return gmdate('Y-m-d\TH:i:s.v\Z'); }
@@ -86,11 +99,12 @@ function me(): ?array {
     if (time() - (int)($_SESSION['at'] ?? 0) > 12 * 3600) { $_SESSION = []; return null; }   // admin must sign in again every 12 h
     return ['uid' => $uid, 'email' => $email, 'displayName' => 'Quản trị', 'admin' => true, 'created' => null];
   }
-  $st = db()->prepare('SELECT uid, email, name, created FROM users WHERE uid = ?');
+  $st = db()->prepare('SELECT uid, email, phone, name, created FROM users WHERE uid = ?');
   $st->execute([$uid]);
   $u = $st->fetch();
   if (!$u) return null;
-  return ['uid' => $u['uid'], 'email' => $u['email'], 'displayName' => $u['name'], 'admin' => false, 'created' => $u['created']];
+  $email = str_ends_with($u['email'], '@phone.invalid') ? '' : $u['email'];   // phone-only accounts have no real email
+  return ['uid' => $u['uid'], 'email' => $email, 'phone' => $u['phone'] ?? '', 'displayName' => $u['name'], 'admin' => false, 'created' => $u['created']];
 }
 
 // ---------- login throttling ----------

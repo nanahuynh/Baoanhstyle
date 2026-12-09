@@ -36,7 +36,7 @@ function data_arg(array $in): array {
 }
 function public_user(?array $u): ?array {
   if (!$u) return null;
-  return ['uid' => $u['uid'], 'email' => $u['email'], 'displayName' => $u['displayName'], 'admin' => $u['admin'], 'created' => $u['created']];
+  return ['uid' => $u['uid'], 'email' => $u['email'], 'phone' => $u['phone'] ?? '', 'displayName' => $u['displayName'], 'admin' => $u['admin'], 'created' => $u['created']];
 }
 function sign_in_as(string $uid): void {
   session_regenerate_id(true);
@@ -85,8 +85,10 @@ switch ($action) {
         fail('auth/invalid-credential');
       }
     }
-    $st = db()->prepare('SELECT uid, pass FROM users WHERE email = ?');
-    $st->execute([$email]);
+    // customers sign in with their phone number (older accounts: email)
+    $phone = norm_phone($in['phone'] ?? (str_contains($email, '@') ? '' : $email));
+    $st = $phone ? db()->prepare('SELECT uid, pass FROM users WHERE phone = ?') : db()->prepare('SELECT uid, pass FROM users WHERE email = ?');
+    $st->execute([$phone ?: $email]);
     $row = $st->fetch();
     if (!$row || !password_verify($pw, $row['pass'])) { throttle_fail(); fail('auth/invalid-credential'); }
     sign_in_as($row['uid']);
@@ -96,9 +98,24 @@ switch ($action) {
   case 'signup': {
     throttle_check();
     rate_limit('signup', 5);
-    $email = strtolower(trim((string)($in['email'] ?? '')));
     $pw = (string)($in['password'] ?? '');
-    $name = trim((string)($in['name'] ?? ''));
+    $name = trim(strtr((string)($in['name'] ?? ''), ['<' => '', '>' => '', '"' => '', '`' => '']));
+    if (array_key_exists('phone', $in)) {
+      // name + phone + password (the sign-up every customer sees)
+      $phone = norm_phone($in['phone']);
+      if ($name === '') fail('auth/missing-name');
+      if (!$phone) fail('auth/invalid-phone');
+      if (strlen($pw) < 8) fail('auth/weak-password');
+      $st = db()->prepare('SELECT 1 FROM users WHERE phone = ?');
+      $st->execute([$phone]);
+      if ($st->fetch()) { throttle_fail(); fail('auth/phone-already-in-use'); }
+      $uid = new_id(28);
+      db()->prepare('INSERT INTO users (uid, email, phone, pass, name, created) VALUES (?, ?, ?, ?, ?, ?)')
+        ->execute([$uid, 'p' . $phone . '@phone.invalid', $phone, password_hash($pw, PASSWORD_DEFAULT), mb_substr($name, 0, 190), now()]);
+      sign_in_as($uid);
+      out(['user' => public_user(me())]);
+    }
+    $email = strtolower(trim((string)($in['email'] ?? '')));
     if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 190) fail('auth/invalid-email');
     if (strlen($pw) < 8) fail('auth/weak-password');
     if (is_admin_email($email)) fail('auth/email-already-in-use');

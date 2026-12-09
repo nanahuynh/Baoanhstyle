@@ -1,6 +1,7 @@
 // Accounts (our PHP server, see api/) — loaded on every page as a module (after main.js)
 import { getAuth, onAuthStateChanged } from './server/auth.js';
 import { API_URL } from './config.js';
+import './gate.js';
 
 export const configured = !!API_URL;
 export const app = configured ? {} : null;

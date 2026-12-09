@@ -98,7 +98,7 @@ async function enterDash(u) {
   $('auth-card').hidden = true;
   $('dash').hidden = false;
   $('demo-banner').hidden = !demo;
-  $('btn-changepw').hidden = demo;
+  $('btn-changepw').hidden = demo || !user.email;   // phone accounts: shop resets the password
   $('btn-signout').hidden = demo;
   try { [profile, orders, returns, reviewed] = await Promise.all([getProfile(), myOrders(), myReturns(), myReviewIds()]); }
   catch { profile = profile || {}; }
@@ -106,12 +106,13 @@ async function enterDash(u) {
   routeFromHash();
 }
 
-function displayName() { return profile.name || (user && user.displayName) || (user && !user.demo ? user.email.split('@')[0] : tr('Khách demo', 'Demo customer')); }
+function fmtPhone(p) { const d = String(p || '').replace(/\D/g, ''); return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : (p || ''); }
+function displayName() { return profile.name || (user && user.displayName) || (user && !user.demo ? (user.email ? user.email.split('@')[0] : fmtPhone(user.phone)) : tr('Khách demo', 'Demo customer')); }
 
 function renderHead() {
   const name = displayName();
   $('acc-name').textContent = name;
-  $('acc-email').textContent = user.demo ? '' : user.email;
+  $('acc-email').textContent = user.demo ? '' : (user.email || fmtPhone(user.phone));
   $('acc-avatar').textContent = name.trim().charAt(0).toUpperCase();
 }
 

@@ -55,6 +55,15 @@ export async function updateProfile(_user, { displayName }) {
 export async function sendPasswordResetEmail(_auth, email) {
   await call('reset', { email });
 }
+// customers: name + phone + password
+export async function signUpWithPhone(name, phone, password) {
+  const { user } = await call('signup', { name, phone, password });
+  return { user: setUser(user) };
+}
+export async function signInWithPhone(phone, password) {
+  const { user } = await call('signin', { phone, password });
+  return { user: setUser(user) };
+}
 export async function signOut() {
   await call('signout');
   setUser(null);

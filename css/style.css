@@ -588,3 +588,28 @@ h1, h2, h3, p { margin: 0; }
 .chat-ic-sms { background: var(--rose-deep); }
 @media (max-width: 560px) { .chat-widget { right: 16px; bottom: 16px; } .chat-fab { width: 54px; height: 54px; } }
 @media print { .chat-widget { display: none; } }
+
+/* ===== Sign-in wall ===== */
+html.gate-open, html.gate-open body { overflow: hidden; }
+.gate { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; overflow-y: auto;
+  background: rgba(74, 43, 36, .45); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.gate-card { width: 100%; max-width: 420px; background: #fff; border-radius: 20px; padding: 28px 24px 22px; box-shadow: 0 24px 60px rgba(74, 43, 36, .3);
+  display: grid; gap: 14px; text-align: center; }
+.gate-logo { width: 84px; height: 84px; border-radius: 50%; margin: 0 auto; object-fit: cover; }
+.gate-title { font-family: var(--font-serif); font-size: 26px; line-height: 32px; font-weight: 600; margin: 0; letter-spacing: .04em; }
+.gate-must { margin: 0; font-size: 12px; line-height: 18px; font-weight: 700; letter-spacing: .08em; color: #b3261e;
+  background: #fdecea; border-radius: 8px; padding: 8px 10px; }
+.gate-tabs { display: grid; grid-template-columns: 1fr 1fr; background: var(--surface-blush); border-radius: 999px; padding: 4px; }
+.gate-tabs button { border: 0; background: transparent; border-radius: 999px; padding: 10px; font-weight: 600; font-size: 14px; color: var(--ink-muted); cursor: pointer; }
+.gate-tabs button[aria-selected="true"] { background: var(--rose-deep); color: var(--on-rose); }
+.gate form { display: grid; gap: 12px; text-align: left; }
+.gate .field { display: grid; gap: 6px; margin: 0; }
+.gate .field label { font-size: 14px; font-weight: 600; }
+.gate-req { color: #b3261e; font-size: 11px; font-weight: 700; letter-spacing: .06em; }
+.gate .field input { width: 100%; min-height: 48px; padding: 0 14px; border: 1px solid #e6d5cf; border-radius: 10px; font: inherit; font-size: 16px; }
+.gate .field input:focus { outline: 2px solid var(--rose-deep); outline-offset: 1px; border-color: transparent; }
+.gate .field small { font-size: 12px; }
+.gate-error { margin: 0; min-height: 0; color: #b3261e; font-size: 14px; }
+.gate-error:empty { display: none; }
+.gate-help { margin: 0; font-size: 14px; color: var(--ink-muted); }
+.gate-help a, .gate-help .link-btn { color: var(--rose-deep); font-weight: 600; }
