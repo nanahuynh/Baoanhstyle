@@ -117,6 +117,13 @@ const POLICY = {
   returnsEn: '[Return window, conditions (tags on, unwashed…), who pays return shipping]'
 };
 
+// Nút chat hỗ trợ (vòng tròn góc dưới bên phải mọi trang)
+const CONTACT = {
+  phone: '+16692927189', phoneText: '(669) 292-7189',
+  messenger: 'https://m.me/61550107277200',
+  facebook: 'https://www.facebook.com/profile.php?id=61550107277200'
+};
+
 // Thanh toán bằng mã QR. qr: ảnh trong images/pay/. link: mở thẳng app trên điện thoại (null nếu app không có link).
 const PAY_METHODS = {
   zelle:   { name: 'Zelle',    to: '(669) 292-7189', who: 'PHOENIX GLOW GROUP, LLC', qr: 'images/pay/zelle.jpg',   link: null },
@@ -472,6 +479,49 @@ if (newsForm) {
 
 applyLang();
 updateCounts();
+
+// ---------- support chat bubble ----------
+function renderChatWidget() {
+  if (document.body.classList.contains('admin') || /admin\.html$/.test(location.pathname)) return;
+  let box = document.getElementById('chat-widget');
+  const open = box ? box.classList.contains('open') : false;
+  if (!box) { box = document.createElement('div'); box.id = 'chat-widget'; box.className = 'chat-widget'; document.body.appendChild(box); }
+  const icon = {
+    chat: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01"/></svg>',
+    close: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+    messenger: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 2C6.4 2 2 6.1 2 11.4c0 2.9 1.4 5.4 3.6 7.1V22l3.3-1.8c.9.2 1.9.4 3.1.4 5.6 0 10-4.1 10-9.3S17.6 2 12 2zm1 12.5l-2.5-2.7-5 2.7 5.5-5.8 2.6 2.7 4.9-2.7-5.5 5.8z"/></svg>',
+    facebook: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M13.5 22v-8h2.7l.4-3.2h-3.1V8.8c0-.9.3-1.5 1.6-1.5h1.7V4.4c-.3 0-1.3-.1-2.5-.1-2.5 0-4.1 1.5-4.1 4.2v2.3H7.4V14h2.8v8h3.3z"/></svg>',
+    phone: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>',
+    sms: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>'
+  };
+  const item = (href, ic, title, sub, ext) => `<a class="chat-item" href="${href}"${ext ? ' target="_blank" rel="noopener"' : ''}><span class="chat-ic chat-ic-${ic}">${icon[ic]}</span><span><b>${title}</b><small>${sub}</small></span></a>`;
+  box.innerHTML = `
+    <div class="chat-panel" id="chat-panel" role="dialog" aria-label="${tr('Hỗ trợ khách hàng', 'Customer support')}">
+      <div class="chat-head"><b>Style by BaoAnh</b><span>${tr('Shop trả lời nhanh qua các kênh dưới đây', 'We reply fast on any of these')}</span></div>
+      ${item(CONTACT.messenger, 'messenger', 'Messenger', tr('Nhắn tin cho shop', 'Message us'), true)}
+      ${item(CONTACT.facebook, 'facebook', 'Facebook', tr('Trang Facebook của shop', 'Our Facebook page'), true)}
+      ${item('tel:' + CONTACT.phone, 'phone', tr('Gọi điện', 'Call'), CONTACT.phoneText)}
+      ${item('sms:' + CONTACT.phone, 'sms', tr('Nhắn tin SMS', 'Text us'), CONTACT.phoneText)}
+    </div>
+    <button type="button" class="chat-fab" id="chat-fab" aria-expanded="${open}" aria-controls="chat-panel" aria-label="${tr('Chat với shop', 'Chat with us')}">${icon.chat}${icon.close}</button>`;
+  box.classList.toggle('open', open);
+}
+renderChatWidget();
+document.addEventListener('langchange', renderChatWidget);
+document.addEventListener('click', e => {
+  const box = document.getElementById('chat-widget');
+  if (!box) return;
+  if (e.target.closest('#chat-fab')) {
+    const open = box.classList.toggle('open');
+    e.target.closest('#chat-fab').setAttribute('aria-expanded', open);
+  } else if (box.classList.contains('open') && !e.target.closest('#chat-panel')) {
+    box.classList.remove('open'); document.getElementById('chat-fab').setAttribute('aria-expanded', 'false');
+  }
+});
+document.addEventListener('keydown', e => {
+  const box = document.getElementById('chat-widget');
+  if (e.key === 'Escape' && box && box.classList.contains('open')) { box.classList.remove('open'); document.getElementById('chat-fab').setAttribute('aria-expanded', 'false'); document.getElementById('chat-fab').focus(); }
+});
 
 // Star rating (fractional fill), e.g. starsHtml(4.5, 16)
 let _starId = 0;
