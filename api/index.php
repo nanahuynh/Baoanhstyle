@@ -134,6 +134,29 @@ switch ($action) {
     session_destroy();
     out(['user' => null]);
 
+  // ---------- shop: customer accounts (admin only) ----------
+  case 'admin_users': {
+    if (!$user || !$user['admin']) denied();
+    $rows = db()->query('SELECT uid, email, phone, name, created FROM users ORDER BY created DESC')->fetchAll();
+    out(['users' => array_map(fn($r) => [
+      'uid' => $r['uid'], 'name' => $r['name'], 'phone' => $r['phone'] ?? '',
+      'email' => str_ends_with($r['email'], '@phone.invalid') ? '' : $r['email'], 'created' => $r['created'],
+    ], $rows)]);
+  }
+
+  case 'admin_setpw': {
+    // the shop sets a new password for a customer who forgot theirs, then tells them by phone/text
+    if (!$user || !$user['admin']) denied();
+    $uid = (string)($in['uid'] ?? '');
+    $pw = (string)($in['password'] ?? '');
+    if (strlen($pw) < 8 || strlen($pw) > 200) fail('auth/weak-password', 'Mật khẩu cần ít nhất 8 ký tự.');
+    $st = db()->prepare('UPDATE users SET pass = ? WHERE uid = ?');
+    $st->execute([password_hash($pw, PASSWORD_DEFAULT), $uid]);
+    if (!$st->rowCount()) fail('not-found', 'Không tìm thấy tài khoản.', 404);
+    db()->prepare('DELETE FROM resets WHERE uid = ?')->execute([$uid]);
+    out(['ok' => true]);
+  }
+
   case 'profile': {
     if (!$user || $user['admin']) denied();
     $name = mb_substr(trim((string)($in['displayName'] ?? '')), 0, 190);

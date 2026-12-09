@@ -7,6 +7,7 @@ import {
   signInWithEmailAndPassword, signOut, sendEmailVerification, onAuthStateChanged
 } from './server/auth.js';
 import { app, auth, configured } from './auth.js';
+import { call } from './server/api.js';
 
 const $ = id => document.getElementById(id);
 const db = configured ? getFirestore(app) : null;
@@ -514,11 +515,77 @@ $('ledger-form').addEventListener('submit', async e => {
 $('lg-month').addEventListener('change', e => { ui.month = e.target.value; renderLedger(); });
 $('lg-all').addEventListener('click', () => { ui.month = ''; $('lg-month').value = ''; renderLedger(); });
 
+// ---------- customer accounts: reset a forgotten password ----------
+let accounts = [];
+let pwTarget = null;
+const fmtPhone = p => { const d = String(p || '').replace(/\D/g, ''); return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : (p || ''); };
+async function loadAccounts() {
+  try { accounts = (await call('admin_users')).users; }
+  catch (e) { accounts = []; toast('Lỗi tải tài khoản: ' + e.message); }
+  renderAccounts();
+}
+function renderAccounts() {
+  const q = norm($('acc-search').value), qd = q.replace(/\D/g, '');
+  const list = accounts.filter(a => !q || norm(a.name).includes(q) || norm(a.email).includes(q) || (qd && String(a.phone).includes(qd)));
+  $('acc-count').textContent = `${list.length} / ${accounts.length} tài khoản`;
+  $('acc-table').innerHTML = list.length ? `
+    <thead><tr><th>Tên</th><th>Số điện thoại</th><th>Email</th><th>Ngày tạo</th><th></th></tr></thead>
+    <tbody>${list.map(a => `<tr>
+      <td><b>${esc(a.name) || '—'}</b></td><td>${esc(fmtPhone(a.phone)) || '—'}</td><td>${esc(a.email) || '—'}</td>
+      <td>${fmtDate(toDate(a.created))}</td>
+      <td><button class="btn btn-outline btn-sm" data-resetpw="${esc(a.uid)}">Đặt lại mật khẩu</button></td></tr>`).join('')}</tbody>`
+    : `<tbody><tr><td class="muted empty-row">${accounts.length ? 'Không tìm thấy khách phù hợp.' : 'Chưa có khách nào đăng ký.'}</td></tr></tbody>`;
+}
+function readablePassword() {
+  const abc = 'abcdefghjkmnpqrstuvwxyz', digits = '23456789';
+  const r = n => crypto.getRandomValues(new Uint32Array(1))[0] % n;
+  let w = ''; for (let i = 0; i < 6; i++) w += abc[r(abc.length)];
+  let d = ''; for (let i = 0; i < 4; i++) d += digits[r(digits.length)];
+  return 'BaoAnh-' + w + d;
+}
+function openResetPw(uid) {
+  pwTarget = accounts.find(a => a.uid === uid);
+  if (!pwTarget) return;
+  $('pw-who').textContent = `${pwTarget.name || 'Khách'} · ${fmtPhone(pwTarget.phone) || pwTarget.email}`;
+  $('pw-new').value = readablePassword();
+  $('pw-step1').hidden = false; $('pw-step2').hidden = true;
+  $('pw-save').hidden = false; $('pw-copy').hidden = true; $('pw-sms').hidden = true;
+  $('pw-cancel').textContent = 'Hủy';
+  $('pw-form').querySelector('.form-error').textContent = '';
+  $('dlg-pw').showModal();
+}
+$('pw-save').addEventListener('click', async () => {
+  const err = $('pw-form').querySelector('.form-error');
+  const pw = $('pw-new').value.trim();
+  if (pw.length < 8) { err.textContent = 'Mật khẩu cần ít nhất 8 ký tự.'; return; }
+  $('pw-save').disabled = true;
+  try {
+    await call('admin_setpw', { uid: pwTarget.uid, password: pw });
+    $('pw-show').textContent = pw;
+    $('pw-step1').hidden = true; $('pw-step2').hidden = false;
+    $('pw-save').hidden = true; $('pw-copy').hidden = false;
+    if (pwTarget.phone) {
+      const msg = `Style by BaoAnh: mật khẩu mới của bạn là ${pw} . Đăng nhập bằng số điện thoại ${fmtPhone(pwTarget.phone)}.`;
+      $('pw-sms').href = `sms:+1${pwTarget.phone}?&body=${encodeURIComponent(msg)}`;
+      $('pw-sms').hidden = false;
+    }
+    $('pw-cancel').textContent = 'Xong';
+    err.textContent = '';
+  } catch (e) { err.textContent = 'Lỗi: ' + e.message; }
+  $('pw-save').disabled = false;
+});
+$('pw-copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('pw-show').textContent); toast('Đã sao chép mật khẩu.'); }
+  catch { toast('Không sao chép được, hãy chép tay.'); }
+});
+$('acc-search').addEventListener('input', renderAccounts);
+
 // ---------- navigation & delegated events ----------
 function setTab(tab) {
   ui.tab = tab;
   document.querySelectorAll('[data-tab]').forEach(b => b.toggleAttribute('aria-current', b.dataset.tab === tab));
   document.querySelectorAll('.admin-panel').forEach(p => { p.hidden = p.id !== 'tab-' + tab; });
+  if (tab === 'accounts') loadAccounts();
   scrollTo(0, 0);
 }
 
@@ -527,6 +594,7 @@ document.addEventListener('click', async e => {
   if (!el) return;
   const d = el.dataset;
   if (d.tab) return setTab(d.tab);
+  if (d.resetpw) return openResetPw(d.resetpw);
   if (d.view) { ui.view = d.view; return renderOrders(); }
   if (d.customer !== undefined) { ui.customer = d.customer; ui.view = 'orders'; setTab('customers'); return renderOrders(); }
   if (el.id === 'clear-customer') { ui.customer = null; return renderOrders(); }

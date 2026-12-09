@@ -70,6 +70,7 @@
     <button data-tab="inventory">Kho hàng <span class="tab-badge warn" id="badge-low" hidden></span></button>
     <button data-tab="returns">Đổi / trả <span class="tab-badge" id="badge-ret" hidden></span></button>
     <button data-tab="ledger">Vốn & chi phí</button>
+    <button data-tab="accounts">Tài khoản khách</button>
   </nav>
 
   <!-- Overview -->
@@ -129,6 +130,18 @@
     <h1 class="admin-h1">Yêu cầu đổi / trả</h1>
     <p class="admin-note">Khách gửi yêu cầu từ Tài khoản → Đơn hàng sau khi đơn ở trạng thái <b>Đã giao</b>. Đổi trạng thái và lời nhắn ở đây, khách sẽ thấy ngay trong tài khoản của họ.</p>
     <div id="returns-view"></div>
+  </section>
+
+  <!-- Customer accounts -->
+  <section class="admin-panel" id="tab-accounts" hidden>
+    <h1 class="admin-h1">Tài khoản khách</h1>
+    <p class="admin-note">Khách quên mật khẩu thì gọi hoặc nhắn shop. Tìm khách theo tên hoặc số điện thoại, bấm <b>Đặt lại mật khẩu</b>, rồi nhắn mật khẩu mới cho khách. Shop không xem được mật khẩu cũ của khách.</p>
+    <div class="toolbar">
+      <label class="sr-only" for="acc-search">Tìm khách</label>
+      <input id="acc-search" class="admin-input grow" type="search" placeholder="Tìm theo tên hoặc số điện thoại">
+      <span class="muted" id="acc-count"></span>
+    </div>
+    <div class="table-wrap"><table class="admin-table" id="acc-table"></table></div>
   </section>
 
   <!-- Ledger -->
@@ -194,6 +207,30 @@
 </dialog>
 
 <!-- Dialog: restock / adjust -->
+<dialog id="dlg-pw" class="admin-dialog">
+  <form id="pw-form" method="dialog">
+    <h2 class="admin-h2">Đặt lại mật khẩu</h2>
+    <p class="muted" id="pw-who"></p>
+    <div id="pw-step1">
+      <div class="field"><label for="pw-new">Mật khẩu mới (ít nhất 8 ký tự)</label>
+        <input id="pw-new" class="admin-input" autocomplete="off" minlength="8" maxlength="60"></div>
+      <p class="muted">Mình đã tạo sẵn một mật khẩu dễ đọc, bạn có thể sửa lại.</p>
+    </div>
+    <div id="pw-step2" hidden>
+      <p>Đã đổi xong. Mật khẩu mới của khách:</p>
+      <p class="pw-show" id="pw-show"></p>
+      <p class="muted">Gửi mật khẩu này cho khách. Khách đăng nhập bằng số điện thoại và mật khẩu mới.</p>
+    </div>
+    <p class="form-error" role="alert"></p>
+    <div class="dialog-actions">
+      <button class="btn btn-outline" value="cancel" formnovalidate id="pw-cancel">Hủy</button>
+      <a class="btn btn-outline" id="pw-sms" hidden>Nhắn tin cho khách</a>
+      <button class="btn btn-outline" type="button" id="pw-copy" hidden>Sao chép</button>
+      <button class="btn btn-primary" type="button" id="pw-save">Lưu mật khẩu mới</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="dlg-stock" class="admin-dialog">
   <form id="stock-form" method="dialog">
     <h2 class="admin-h2" id="stock-title">Nhập thêm hàng</h2>
